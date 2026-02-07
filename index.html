@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Be My Valentine?</title>
+
+  <style>
+    :root{
+      --bg1:#ffdde1;
+      --bg2:#ee9ca7;
+      --card: rgba(255,255,255,0.85);
+      --shadow: rgba(0,0,0,0.18);
+      --photo: url("background.png"); /* <-- your uploaded image name */
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2));
+      overflow:hidden;
+      position:relative;
+    }
+
+    /* Background photo appears only after YES */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      background-image: var(--photo);
+      background-size: cover;
+      background-position: center;
+      background-repeat:no-repeat;
+      opacity:0;
+      transition: opacity 450ms ease;
+      z-index:0;
+    }
+
+    /* Dark overlay so text stays readable */
+    body::after{
+      content:"";
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,0.35);
+      opacity:0;
+      transition: opacity 450ms ease;
+      z-index:0;
+    }
+
+    body.done::before{ opacity:1; }
+    body.done::after { opacity:1; }
+
+    .card{
+      width:min(560px,92vw);
+      padding:28px 22px;
+      border-radius:22px;
+      background:var(--card);
+      box-shadow:0 18px 60px var(--shadow);
+      text-align:center;
+      backdrop-filter: blur(6px);
+      position:relative;
+      z-index:1;
+    }
+
+    h1{ margin:0 0 8px; font-size:clamp(26px,4vw,36px); }
+    p{ margin:0 0 18px; opacity:0.85; }
+
+    .buttons{
+      display:flex;
+      justify-content:center;
+      gap:14px;
+      margin-top:18px;
+      position:relative;
+      height:70px;
+    }
+
+    button{
+      border:none;
+      padding:14px 18px;
+      border-radius:14px;
+      font-size:18px;
+      cursor:pointer;
+      box-shadow:0 10px 25px rgba(0,0,0,0.12);
+      transition:transform 120ms ease;
+      user-select:none;
+      touch-action:manipulation;
+      position:relative;
+      will-change:transform;
+    }
+    button:active{ transform:scale(0.98); }
+
+    #yesBtn{
+      background:#22c55e;
+      color:#fff;
+      font-weight:700;
+      transform:scale(1);
+      z-index:2;
+    }
+
+    #noBtn{
+      background:#ef4444;
+      color:#fff;
+      font-weight:700;
+      z-index:1;
+      position:absolute;
+      left:50%;
+      top:0;
+      transform:translateX(70px);
+    }
+
+    .message{
+      margin-top:14px;
+      font-size:22px;
+      font-weight:800;
+      display:none;
+    }
+
+    .hearts{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      border-radius:22px;
+    }
+
+    .heart{
+      position:absolute;
+      font-size:18px;
+      opacity:0.85;
+      animation: floatUp 2.6s ease-in forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.12));
+    }
+
+    @keyframes floatUp{
+      from{ transform: translateY(30px) scale(0.9); opacity:0.9; }
+      to  { transform: translateY(-220px) scale(1.4); opacity:0; }
+    }
+
+    .done #question, .done .buttons{ display:none; }
+    .done .message{ display:block; }
+  </style>
+</head>
+
+<body>
+  <div class="card" id="card">
+    <div class="hearts" id="hearts"></div>
+
+    <div id="question">
+      <h1>Will you be my Valentine? 💘</h1>
+      <p>Choose wisely 😇</p>
+    </div>
+
+    <div class="buttons" id="buttons">
+      <button id="yesBtn">Yes 💖</button>
+      <button id="noBtn">No 🙃</button>
+    </div>
+
+    <div class="message">u have made the best choice in the world.</div>
+  </div>
+
+  <script>
+    const card = document.getElementById("card");
+    const buttons = document.getElementById("buttons");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const hearts = document.getElementById("hearts");
+
+    let yesScale = 1;
+
+    function resetNoPosition(){
+      const container = buttons.getBoundingClientRect();
+      const yesRect = yesBtn.getBoundingClientRect();
+      const left = (yesRect.left - container.left) + yesRect.width + 14;
+      noBtn.style.left = Math.min(left, container.width - noBtn.offsetWidth) + "px";
+      noBtn.style.top = "6px";
+    }
+
+    function moveNoSomewhereElse(){
+      const container = buttons.getBoundingClientRect();
+      const pad = 6;
+
+      const maxX = Math.max(pad, container.width - noBtn.offsetWidth - pad);
+      const maxY = Math.max(pad, container.height - noBtn.offsetHeight - pad);
+
+      const yesRect = yesBtn.getBoundingClientRect();
+      const yesCenterX = yesRect.left + yesRect.width / 2 - container.left;
+      const yesCenterY = yesRect.top + yesRect.height / 2 - container.top;
+
+      let x, y, tries = 0;
+      do{
+        x = pad + Math.random() * (maxX - pad);
+        y = pad + Math.random() * (maxY - pad);
+        tries++;
+      } while(tries < 20 && Math.hypot(x - yesCenterX, y - yesCenterY) < 120);
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+    }
+
+    function growYes(){
+      yesScale *= 1.18;
+      yesScale = Math.min(yesScale, 6);
+      yesBtn.style.transform = `scale(${yesScale})`;
+    }
+
+    function popHearts(count=10){
+      const bounds = card.getBoundingClientRect();
+      for(let i=0;i<count;i++){
+        const h = document.createElement("div");
+        h.className = "heart";
+        h.textContent = Math.random() > 0.5 ? "💖" : "💘";
+        h.style.left = (20 + Math.random() * (bounds.width - 40)) + "px";
+        h.style.top  = (bounds.height - 30) + "px";
+        h.style.animationDelay = (Math.random() * 0.25) + "s";
+        hearts.appendChild(h);
+        h.addEventListener("animationend", () => h.remove());
+      }
+    }
+
+    noBtn.addEventListener("mouseenter", moveNoSomewhereElse);
+
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      moveNoSomewhereElse();
+      growYes();
+      popHearts(4);
+    });
+
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNoSomewhereElse();
+      growYes();
+      popHearts(4);
+    });
+
+    yesBtn.addEventListener("click", () => {
+      document.body.classList.add("done"); // <-- shows background image
+      card.classList.add("done");          // <-- shows message
+      popHearts(18);
+    });
+
+    window.addEventListener("load", resetNoPosition);
+    window.addEventListener("resize", resetNoPosition);
+  </script>
+</body>
+</html>
+
+
+
